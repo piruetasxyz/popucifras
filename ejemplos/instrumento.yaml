@@ -1,0 +1,22 @@
+# Instrumento inventado, solo para mostrar el formato.
+instrumento: ejemplo
+fabricante: inventado
+version: "1"
+
+modulos:
+  osc1:
+    tipo: oscilador
+    conectores:
+      salida: {clase: banana, color: amarillo, direccion: salida}
+      nodo: {clase: banana, color: cafe, direccion: ninguna}
+    controles:
+      tono: {tipo: perilla}
+      barra: {tipo: barra, gesto: presion}
+
+  eco:
+    tipo: retardo
+    conectores:
+      mod: {clase: banana, color: azul, direccion: entrada}
+
+internas:
+  - osc1.salida -> eco.entrada_interna
