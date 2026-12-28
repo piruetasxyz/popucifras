@@ -1,4 +1,4 @@
-"""popucifras: notación para sintetizadores modulares."""
+"""popucifras: notación para sintetizadores."""
 
 from .validar import ErrorDeFormato, leer, validar
 

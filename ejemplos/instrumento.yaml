@@ -3,8 +3,8 @@ instrumento: ejemplo
 fabricante: inventado
 version: "1"
 
-modulos:
-  osc1:
+secciones:
+  osc0:
     tipo: oscilador
     conectores:
       salida: {clase: banana, color: amarillo, direccion: salida}
@@ -19,4 +19,10 @@ modulos:
       mod: {clase: banana, color: azul, direccion: entrada}
 
 internas:
-  - osc1.salida -> eco.entrada_interna
+  - osc0.salida -> eco.entrada_interna
+
+interfaz:
+  - fila: [osc0.tono, osc0.barra]
+  - matriz:
+      - [osc0.salida, null]
+      - [osc0.nodo, eco.mod]

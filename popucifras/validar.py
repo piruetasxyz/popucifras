@@ -1,7 +1,7 @@
 """Formato de instrumento: especificación, lectura y validación.
 
 Borrador. Un archivo YAML describe un instrumento: lo que existe en él,
-sin parches ni tiempo. Un instrumento se compone de módulos, y cada módulo
+sin parches ni tiempo. Un instrumento se compone de secciones, y cada sección
 tiene conectores y controles. Ejemplo completo: ejemplos/instrumento.yaml
 
 Los campos de cada nivel están documentados abajo, junto a su definición.
@@ -21,32 +21,57 @@ import yaml
 #   desconocida       todavía no se sabe
 DIRECCIONES = ("entrada", "salida", "ambas", "ninguna", "desconocida")
 
-# Nombres de módulos, conectores y controles: minúsculas, números y _,
+# Nombres de secciones, conectores y controles: minúsculas, números y _,
 # sin tildes, y empiezan con una letra.
 NOMBRE = re.compile(r"[a-z][a-z0-9_]*")
 
 # Conexión interna, ya hecha dentro del instrumento:
-#   osc1.salida -> eco.entrada_interna   con dirección
-#   osc1.nodo -- osc2.nodo               sin dirección
-# El módulo debe existir. El punto puede no tener conector en el panel.
+#   osc0.salida -> eco.entrada_interna   con dirección
+#   osc0.nodo -- osc1.nodo               sin dirección
+# La sección debe existir. El punto puede no tener conector en el panel.
 CONEXION = re.compile(r"(\S+)\s+(->|--)\s+(\S+)")
 
-# Instrumento:
+# Instrumento: todo lo que es un producto en sí mismo, sea un sintetizador
+# autónomo o un módulo de un sistema modular. Se compone de secciones.
 #   instrumento   obligatorio, nombre
 #   fabricante    quién lo hizo
 #   version       texto entre comillas, por ejemplo "2"
-#   modulos       obligatorio, al menos uno
+#   secciones     obligatorio, al menos una
 #   internas      lista de conexiones internas
+#   interfaz      lista de bloques, cómo se ubica todo en el panel
 #   notas         texto libre
-CAMPOS_INSTRUMENTO = {"instrumento", "fabricante", "version", "modulos", "internas", "notas"}
+CAMPOS_INSTRUMENTO = {
+    "instrumento", "fabricante", "version", "secciones", "internas", "interfaz", "notas",
+}
 
-# Módulo:
+# Conjunto: PENDIENTE, todavía no se puede validar.
+# Una colección de instrumentos que se usan juntos, en su propio archivo.
+# Forma tentativa:
+#   conjunto: mi conjunto
+#   instrumentos:
+#     tetrax: tetrax.yaml
+
+# Interfaz: lista de bloques. Cada bloque tiene uno solo de estos campos:
+#   matriz    lista de filas, de arriba hacia abajo, todas del mismo largo
+#   columna   lista de puntos, de arriba hacia abajo
+#   fila      lista de puntos, de izquierda a derecha
+# Un punto es un conector o control que existe, escrito seccion.nombre.
+# null deja un espacio vacío. Un punto no puede aparecer dos veces.
+#
+# Las listas se cuentan desde 0, como en Python: el primer elemento es el 0.
+# En una matriz va primero la fila y después la columna:
+#   matriz[0][0]   arriba a la izquierda
+#   matriz[2][0]   tercera fila, primera columna
+# Los nombres numerados también parten en 0: osc0, osc1, osc2.
+BLOQUES = ("matriz", "columna", "fila")
+
+# Sección:
 #   tipo         obligatorio, qué función cumple; "desconocido" es válido
 #   conectores   puntos donde se conecta un cable
 #   controles    lo que se toca, gira o presiona
 #   notas        texto libre
-# Un conector y un control del mismo módulo no pueden llamarse igual.
-CAMPOS_MODULO = {"tipo", "conectores", "controles", "notas"}
+# Un conector y un control de la misma sección no pueden llamarse igual.
+CAMPOS_SECCION = {"tipo", "conectores", "controles", "notas"}
 
 # Conector:
 #   direccion   obligatorio, una de DIRECCIONES
@@ -100,28 +125,31 @@ def validar(datos):
     """Devuelve la lista de errores de un instrumento; vacía si es válido."""
     if not isinstance(datos, dict):
         return ["el archivo debe contener un mapa de campos"]
+    if "conjunto" in datos:
+        return ["conjunto: todavía no está implementado, por ahora solo se validan instrumentos"]
     errores = []
     _campos(datos, CAMPOS_INSTRUMENTO, "instrumento", errores)
     _texto(datos, "instrumento", "instrumento", errores, obligatorio=True)
     for campo in ("fabricante", "version", "notas"):
         _texto(datos, campo, "instrumento", errores)
 
-    modulos = _mapa(datos, "modulos", "instrumento", errores)
-    if not modulos:
-        errores.append("instrumento: 'modulos' debe tener al menos un módulo")
-    for nombre, modulo in modulos.items():
-        if _entrada(nombre, modulo, "modulos", errores):
-            _validar_modulo(nombre, modulo, errores)
-    _validar_internas(datos.get("internas"), modulos, errores)
+    secciones = _mapa(datos, "secciones", "instrumento", errores)
+    if not secciones:
+        errores.append("instrumento: 'secciones' debe tener al menos una sección")
+    for nombre, seccion in secciones.items():
+        if _entrada(nombre, seccion, "secciones", errores):
+            _validar_seccion(nombre, seccion, errores)
+    _validar_internas(datos.get("internas"), secciones, errores)
+    _validar_interfaz(datos.get("interfaz"), secciones, errores)
     return errores
 
 
-def _validar_modulo(nombre, modulo, errores):
-    _campos(modulo, CAMPOS_MODULO, nombre, errores)
-    _texto(modulo, "tipo", nombre, errores, obligatorio=True)
-    _texto(modulo, "notas", nombre, errores)
-    conectores = _mapa(modulo, "conectores", nombre, errores)
-    controles = _mapa(modulo, "controles", nombre, errores)
+def _validar_seccion(nombre, seccion, errores):
+    _campos(seccion, CAMPOS_SECCION, nombre, errores)
+    _texto(seccion, "tipo", nombre, errores, obligatorio=True)
+    _texto(seccion, "notas", nombre, errores)
+    conectores = _mapa(seccion, "conectores", nombre, errores)
+    controles = _mapa(seccion, "controles", nombre, errores)
     for repetido in [c for c in conectores if c in controles]:
         errores.append(f"{nombre}.{repetido}: el nombre está en conectores y en controles")
 
@@ -145,7 +173,7 @@ def _validar_modulo(nombre, modulo, errores):
             _texto(control, campo, lugar, errores)
 
 
-def _validar_internas(internas, modulos, errores):
+def _validar_internas(internas, secciones, errores):
     if internas is None:
         return
     if not isinstance(internas, list):
@@ -157,11 +185,46 @@ def _validar_internas(internas, modulos, errores):
             errores.append(f"internas: '{conexion}' debe tener la forma 'a.b -> c.d' o 'a.b -- c.d'")
             continue
         for punto in (partido[1], partido[3]):
-            modulo, _, resto = punto.partition(".")
+            seccion, _, resto = punto.partition(".")
             if not NOMBRE.fullmatch(resto):
-                errores.append(f"internas: '{punto}' debe tener la forma 'modulo.punto'")
-            elif modulo not in modulos:
-                errores.append(f"internas: '{punto}' usa un módulo que no existe: '{modulo}'")
+                errores.append(f"internas: '{punto}' debe tener la forma 'seccion.punto'")
+            elif seccion not in secciones:
+                errores.append(f"internas: '{punto}' usa una sección que no existe: '{seccion}'")
+
+
+def _validar_interfaz(interfaz, secciones, errores):
+    if interfaz is None:
+        return
+    if not isinstance(interfaz, list):
+        errores.append("interfaz: debe ser una lista de bloques")
+        return
+    existentes = {
+        f"{nombre}.{clave}"
+        for nombre, seccion in secciones.items() if isinstance(seccion, dict)
+        for campo in ("conectores", "controles") if isinstance(seccion.get(campo), dict)
+        for clave in seccion[campo]
+    }
+    vistos = set()
+    for numero, bloque in enumerate(interfaz):
+        lugar = f"interfaz, bloque {numero}"
+        if not isinstance(bloque, dict) or len(bloque) != 1 or next(iter(bloque)) not in BLOQUES:
+            errores.append(f"{lugar}: debe tener uno solo de estos campos: {', '.join(BLOQUES)}")
+            continue
+        tipo, contenido = next(iter(bloque.items()))
+        filas = contenido if tipo == "matriz" else [contenido]
+        if not isinstance(filas, list) or not filas or not all(isinstance(f, list) and f for f in filas):
+            forma = "una lista de filas" if tipo == "matriz" else "una lista de puntos"
+            errores.append(f"{lugar}: '{tipo}' debe ser {forma}, sin listas vacías")
+            continue
+        if len({len(fila) for fila in filas}) > 1:
+            errores.append(f"{lugar}: todas las filas de la matriz deben tener el mismo largo")
+        for punto in (p for fila in filas for p in fila if p is not None):
+            if not isinstance(punto, str) or punto not in existentes:
+                errores.append(f"{lugar}: no existe el conector o control '{punto}'")
+            elif punto in vistos:
+                errores.append(f"{lugar}: '{punto}' ya está en la interfaz")
+            else:
+                vistos.add(punto)
 
 
 def _entrada(nombre, valor, lugar, errores):

@@ -1,8 +1,9 @@
 # popucifras
 
-Notación para describir sintetizadores modulares, escrita en YAML.
+Notación para describir sintetizadores, escrita en YAML.
 
-En desarrollo. Por ahora describe instrumentos: sus módulos, conectores y controles.
+En desarrollo. Por ahora describe instrumentos: sus secciones, conectores y controles.
+Los conjuntos, colecciones de instrumentos que se usan juntos, están pendientes.
 
 ## Instalar
 
@@ -19,8 +20,8 @@ Crea un archivo, por ejemplo `mi_instrumento.yaml`:
 ```yaml
 instrumento: mi instrumento
 
-modulos:
-  osc1:
+secciones:
+  osc0:
     tipo: oscilador
     conectores:
       salida: {direccion: salida, color: amarillo}
@@ -34,6 +35,8 @@ Revisa que esté bien escrito:
 python -m popucifras mi_instrumento.yaml
 ```
 
+Las listas y los nombres numerados se cuentan desde 0: el primer oscilador es `osc0`.
+
 Hay un ejemplo más completo en [ejemplos/instrumento.yaml](ejemplos/instrumento.yaml). Todos los campos están explicados en los comentarios de [popucifras/validar.py](popucifras/validar.py).
 
 ## Usar desde Python
@@ -42,5 +45,5 @@ Hay un ejemplo más completo en [ejemplos/instrumento.yaml](ejemplos/instrumento
 import popucifras
 
 instrumento = popucifras.leer("mi_instrumento.yaml")
-print(instrumento["modulos"])
+print(instrumento["secciones"])
 ```
