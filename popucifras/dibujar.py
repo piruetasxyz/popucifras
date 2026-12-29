@@ -82,7 +82,8 @@ def dibujar(datos):
         grupos = _grupos(filas)
         agrupados = {posicion for grupo in grupos for posicion in grupo}
         for f, fila in enumerate(filas):
-            if any(grupo[0][0] == f for grupo in grupos):
+            # El nombre del grupo va arriba. Si ahí hay un espacio vacío, lo aprovecha.
+            if any(g[0][0] == f and (f == 0 or any(filas[f - 1][c] for fg, c in g if fg == f)) for g in grupos):
                 y += ALTO_ENCABEZADO
             corta = all(p is None or (f, c) in agrupados for c, p in enumerate(fila))
             alto_etiqueta = ALTO_ETIQUETA_CORTA if corta else ALTO_ETIQUETA
@@ -145,10 +146,11 @@ def _grupos(filas):
     """Grupos de dos o más elementos seguidos de una misma sección.
 
     Cada grupo es una lista de posiciones (fila, columna). Primero se buscan
-    en las columnas, y después en las filas con lo que quedó sin agrupar.
+    en las columnas, saltando los espacios vacíos, y después en las filas con
+    lo que quedó sin agrupar.
     """
     alto, ancho = len(filas), len(filas[0])
-    columnas = [[(f, c) for f in range(alto)] for c in range(ancho)]
+    columnas = [[(f, c) for f in range(alto) if filas[f][c]] for c in range(ancho)]
     grupos = [g for linea in columnas for g in _seguidos(filas, linea, set())]
     agrupados = {posicion for grupo in grupos for posicion in grupo}
     for f in range(alto):
