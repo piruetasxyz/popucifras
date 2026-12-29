@@ -2,7 +2,7 @@
 
 Borrador. Un archivo YAML describe un instrumento: lo que existe en él,
 sin parches ni tiempo. Un instrumento se compone de secciones, y cada sección
-tiene conectores y controles. Ejemplo completo: ejemplos/instrumento.yaml
+tiene conectores y controles. Ejemplo: README.md
 
 Los campos de cada nivel están documentados abajo, junto a su definición.
 Todos los valores de texto que YAML pueda confundir van entre comillas:

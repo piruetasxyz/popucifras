@@ -27,6 +27,9 @@ secciones:
       salida: {direccion: salida, color: amarillo}
     controles:
       tono: {tipo: perilla}
+
+interfaz:
+  - fila: [osc0.tono, osc0.salida]
 ```
 
 Revisa que esté bien escrito:
@@ -37,7 +40,17 @@ python -m popucifras mi_instrumento.yaml
 
 Las listas y los nombres numerados se cuentan desde 0: el primer oscilador es `osc0`.
 
-Hay un ejemplo más completo en [ejemplos/instrumento.yaml](ejemplos/instrumento.yaml). Todos los campos están explicados en los comentarios de [popucifras/validar.py](popucifras/validar.py).
+Todos los campos están explicados en los comentarios de [popucifras/validar.py](popucifras/validar.py).
+
+## Dibujar un instrumento
+
+Si el instrumento tiene `interfaz`, se puede dibujar como SVG:
+
+```sh
+python -m popucifras.dibujar mi_instrumento.yaml
+```
+
+El dibujo queda junto al archivo, en `mi_instrumento.svg`. Para dejarlo en otra parte, agrega la ruta de salida al final. Es un esquema, no un plano a escala.
 
 ## Usar desde Python
 
